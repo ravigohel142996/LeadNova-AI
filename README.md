@@ -34,3 +34,7 @@ history.csv contains 5,000 simulated records (seed 76). train.py draws a Bernoul
 Accuracy 74.6%, precision 69.7%, recall 54.1%, ROC AUC 0.771. Majority baseline 63.4%. Synthetic assumptions are shared by training and test data. Expected value assumes full deal amount if converted and zero otherwise. Changes in a model estimate do not prove incremental sales. Test with real opt-in data, a later cohort and a randomized intervention before operational use.
 
 AI tools assisted with design, implementation, testing, deployment and documentation. This prototype has no persistent CRM storage, authentication, paid inference or outbound sending. Use mock data only.
+
+## Daily call planning
+
+Open Guided tour for a five-step introduction. Select 3, 5, 10 or 20 slots to rank the highest scoring pending leads. Click a lead ID to inspect it, then mark it reviewed to refill the batch. Undo reverses the most recent review. Export call list downloads the pending batch as CSV. Reviews reset on refresh or a successful new import. A review does not send a message or record a completed call.
