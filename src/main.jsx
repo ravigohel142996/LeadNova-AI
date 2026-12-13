@@ -29,7 +29,67 @@ async function score(rows){
  if(!res.ok)throw Error(res.status===422?'Invalid lead. Check ID, channel and numeric limits in the sample guide.':'Scoring unavailable. Please retry.')
  return (await res.json()).sort((a,b)=>b.p-a.p)
 }
+function CallPlan({rows,done,setDone,capacity,setCapacity,inspect}){
+ const pending=rows.filter(r=>!done.includes(r.id))
+ const plan=pending.slice(0,capacity)
+ function download(){
+  const csv=Papa.unparse(plan.map(r=>({id:r.id,channel:r.channel,score:percent(r.p),next_step:action(r)})),{escapeFormulae:true})
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}))
+  link.download='LeadNova-call-plan.csv'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+ }
+ return <section className="plan">
+  <div className="flex flex-wrap justify-between gap-3 items-center">
+   <div><small>DAILY PLANNER</small><h2>Who should I contact next?</h2></div>
+   <label>Available slots <select value={capacity} onChange={e=>setCapacity(Number(e.target.value))}>{[3,5,10,20].map(v=><option key={v}>{v}</option>)}</select></label>
+  </div>
+  <p>{done.length} reviewed · {pending.length} remaining · {money(revenue(plan))} weighted value in this batch</p>
+  {plan.map(r=><div className="task" key={r.id}><button onClick={()=>inspect(r)}>{r.id}<ArrowUpRight size={15}/></button><span>{r.channel}</span><b>{percent(r.p)}</b><span>{action(r)}</span><button className="check" onClick={()=>setDone([...done,r.id])}>✓ Reviewed</button></div>)}
+  {!plan.length&&<p>All leads reviewed for this session.</p>}
+  <div className="flex flex-wrap gap-3 mt-4"><button className="primary" disabled={!plan.length} onClick={download}>Export call list</button><button disabled={!done.length} onClick={()=>setDone(done.slice(0,-1))}>Undo last review</button></div>
+ </section>
+}
+
+const steps=[
+ ['Overview','Start with the pipeline','The cards summarize the current queue. Weighted revenue multiplies each potential deal amount by its score.'],
+ ['Overview','Plan your next calls','Choose the number of open slots. Mark a lead reviewed to bring in the next one, or export the pending batch as CSV.'],
+ ['Leads','Understand a score','Select a lead to inspect the strongest signals and review a suggested reply. Search by ID, channel or priority.'],
+ ['Simulator','Test a faster response','Adjust the reply-time cap and run a scenario. Only slower replies change. Estimated gains need real-world testing.'],
+ ['Campaigns','Prepare your outreach','Pick a channel and copy its suggested message. Review the draft before using it.']
+]
+function Tour({step,move}){
+ const [page,title,description]=steps[step]
+ return <aside aria-label="Guided tour" className="tour">
+  <div className="flex justify-between items-center"><small>{page.toUpperCase()} · {step+1} / {steps.length}</small><button onClick={()=>move(-1)}>Exit</button></div>
+  <h2>{title}</h2><p>{description}</p>
+  <div className="flex justify-between mt-3"><button disabled={!step} onClick={()=>move(step-1)}>Back</button><button className="primary" onClick={()=>move(step+1)}>{step===steps.length-1?'Finish':'Next →'}</button></div>
+ </aside>
+}
+
 function App(){
+ const [done,setDone]=useState([]),[capacity,setCapacity]=useState(5),[step,setStep]=useState(-1)
+ function move(n){
+  if(n<0||n>=steps.length){
+   setStep(-1)
+   if(n===steps.length){go('Overview');window.scrollTo(0,0)}
+   return
+  }
+  setStep(n)
+  go(steps[n][0])
+  search('')
+ }
+ useEffect(()=>{
+  if(step<0)return
+  const close=e=>{if(e.key==='Escape')setStep(-1)}
+  window.addEventListener('keydown',close)
+  if(step===1)document.querySelector('.plan')?.scrollIntoView({block:'start'})
+  else window.scrollTo(0,0)
+  return ()=>window.removeEventListener('keydown',close)
+ },[step])
+ function inspect(r){pick(r.id);go('Leads');setStep(-1);window.scrollTo(0,0)}
+
  const [tab,go]=useState('Overview'),[rows,setRows]=useState([]),[selected,pick]=useState(''),[query,search]=useState('')
  const [error,warn]=useState(''),[busy,loading]=useState(false),[metrics,setMetrics]=useState(null)
  const [hours,setHours]=useState(2),[scenario,setScenario]=useState(null),[channel,choose]=useState('Search')
@@ -40,7 +100,7 @@ function App(){
    if(file && file.size>100000)throw Error('Choose a CSV below 100 KB.')
    const text=file?await file.text():await (await fetch('/sample.csv')).text()
    const results=await score(parse(text))
-   setRows(results);pick(results[0].id);search('');setScenario(null);choose(results[0].channel)
+   setDone([]);setRows(results);pick(results[0].id);search('');setScenario(null);choose(results[0].channel)
   }catch(e){warn(e.message)}finally{loading(false)}
  }
  useEffect(()=>{load();fetch('/api/metrics').then(r=>r.json()).then(setMetrics).catch(()=>warn('Metrics unavailable'))},[])
@@ -61,16 +121,16 @@ function App(){
  const visible=rows.filter(r=>[r.id,r.channel,priority(r)].join(' ').toLowerCase().includes(query.toLowerCase()))
  const draft=lead && ('Hi, thanks for your interest. '+(lead.demo?'You requested a demo. Which time works best for you?':lead.p>=.65?'Would a short call this week help you compare options?':'Would you like a short guide to the available options?'))
  const campaign={Search:'Choosing between options? Get our comparison guide and decide which features matter to you.',Social:'See how the product works in a short walkthrough. Reply if you would like the link.',Email:'Still have questions? Reply with your top priority and we can recommend a starting point.',Referral:'Thanks for the introduction. Would you like a quick tour tailored to your goals?'}[channel]
- return <><header><strong><Orbit size={30}/> LeadNova AI</strong><nav>{tabs.map(([name,Icon])=><button key={name} className={name===tab?'active':''} onClick={()=>{go(name);search('')}}><Icon size={17}/>{name}</button>)}</nav><small>● &nbsp; Demo workspace</small></header>
- <main><div className="flex justify-between items-center flex-wrap gap-3"><div><small>SALES INTELLIGENCE</small><h1>{tab==='Overview'?'Pipeline overview':tab}</h1></div>
+ return <><header><strong><Orbit size={30}/> LeadNova AI</strong><nav>{tabs.map(([name,Icon])=><button key={name} className={name===tab?'active':''} onClick={()=>{setStep(-1);go(name);search('');window.scrollTo(0,0)}}><Icon size={17}/>{name}</button>)}</nav><button className="tourbtn" disabled={!lead} onClick={()=>move(0)}>▷ Guided tour</button></header>
+ <main className={step>=0?"touring":""}>{step>=0&&<Tour step={step} move={move}/>}<div className="flex justify-between items-center flex-wrap gap-3"><div><small>SALES INTELLIGENCE</small><h1>{tab==='Overview'?'Pipeline overview':tab}</h1></div>
  <button className="primary" onClick={()=>window.print()}><Printer size={17}/>Print / save PDF</button></div>
  {error&&<p role="alert">{error} <button onClick={()=>load()}>Reload sample</button></p>}
  {busy&&<p>Scoring…</p>}
  {lead&&<>
- <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{[['Active leads',rows.length],['High priority',rows.filter(r=>r.p>=.65).length],['Mean score',percent(sum(rows,r=>r.p)/rows.length)],['Expected revenue',money(revenue(rows))]].map(([k,v])=><section key={k}><p>{k}</p><b className="big">{v}</b></section>)}</div>
- {tab==='Overview'&&<div className="grid md:grid-cols-2 gap-5"><section className="dark"><h2>Expected revenue by channel</h2><p>Deal value × estimated conversion probability</p>
+ <div className="stats grid grid-cols-2 md:grid-cols-4 gap-4">{[['Active leads',rows.length],['High priority',rows.filter(r=>r.p>=.65).length],['Mean score',percent(sum(rows,r=>r.p)/rows.length)],['Expected revenue',money(revenue(rows))]].map(([k,v])=><section key={k}><div className="flex justify-between items-center"><p>{k}</p>{React.createElement([Users,ArrowUpRight,SlidersHorizontal,ChartNoAxesCombined][['Active leads','High priority','Mean score','Expected revenue'].indexOf(k)],{size:20})}</div><b className="big">{v}</b></section>)}</div>
+ {tab==='Overview'&&<div className="overview grid gap-5"><section className="dark"><h2>Expected revenue by channel</h2><p>Deal value × estimated conversion probability</p>
  {groups.map(({name,list})=><div key={name} className="mt-5"><div className="flex justify-between"><span>{name} · {list.length}</span><b>{money(revenue(list))}</b></div><div className="track"><div style={{width:percent(revenue(list)/Math.max(1,...groups.map(g=>revenue(g.list))))}}/></div></div>)}</section>
- <section><h2>Next conversations</h2><p>Ranked by estimated likelihood of conversion</p>{rows.slice(0,5).map(r=><button className="line" key={r.id} onClick={()=>{pick(r.id);go('Leads')}}>{r.id} <span>{r.channel}</span><b>{percent(r.p)}</b><ArrowUpRight size={17}/></button>)}</section>
+ <CallPlan rows={rows} done={done} setDone={setDone} capacity={capacity} setCapacity={setCapacity} inspect={inspect}/>
  {metrics&&<section className="md:col-span-2"><h2>Model performance</h2><p>1,000 synthetic holdout records · 50% classification threshold</p><div className="flex flex-wrap gap-6 mt-4">{['accuracy','precision','recall','auc'].map(k=><b key={k}>{k==='auc'?'ROC AUC '+metrics.auc.toFixed(3):k+' '+percent(metrics[k])}</b>)}</div></section>}</div>}
  {tab==='Leads'&&<><section><div className="flex gap-4 flex-wrap items-center"><Search size={18}/><input placeholder="ID, channel or priority" value={query} onChange={e=>search(e.target.value)}/><a href="/sample.csv" download>Sample CSV</a><label className="btn"><Upload size={16}/>Import mock CSV<input hidden type="file" disabled={busy} accept=".csv" onChange={e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''}}/></label></div>
  <p>Use fictional records only. Import replaces this session’s queue. Hours 0–72 · visits 1–9 · demo 0/1 · whole rupees 1–10,000,000.</p></section>
