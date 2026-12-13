@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body{background:#f3f5f9;color:#142947;font:16px/1.45 Arial,sans-serif}
+header,nav,button,strong,.line,.btn{display:flex;align-items:center;gap:9px}
+header{justify-content:space-between;background:white;border-bottom:1px solid #dde3ea;flex-wrap:wrap;padding:18px 5%}
+nav{flex-wrap:wrap}
+strong{font-size:22px;letter-spacing:-.7px}
+strong svg,small,a{color:#4855ca}
+main{max-width:1180px;margin:35px auto;padding:0 22px;display:grid;gap:20px}
+h1{font-size:38px;letter-spacing:-1.4px;font-weight:700}
+h2{font-size:21px;font-weight:600}
+h3{font-weight:bold;margin-top:24px}
+section{min-width:0;border-radius:18px;padding:23px;background:white;border:1px solid #e0e6ee}
+p,footer{color:#576982;font-size:15px;margin:6px 0}
+button,.btn,input{border-radius:9px;padding:11px 15px;font-size:15px;cursor:pointer;font-weight:600}
+button:hover,.active,.btn,blockquote{background:#eef0ff;color:#3946b6}
+.primary,.primary:hover{color:white;background:#4855ca}
+button:disabled{opacity:.5}
+input{border:1px solid #bfcadb;max-width:100%}
+.dark{background:#152948;color:white}
+.dark p,.dark small{color:#c9d8ff}
+.track{height:10px;background:#344969;border-radius:8px;margin-top:7px}
+.track div{background:#81e2cc;height:100%;border-radius:8px}
+.line{padding:15px 4px;border-top:1px solid #e7ebf2;margin-top:5px;justify-content:space-between;width:100%;flex-wrap:wrap}
+.line b{color:#067663}
+.big{font-size:clamp(20px,2.3vw,33px);overflow-wrap:anywhere}
+.queue{max-height:550px;overflow:auto}
+blockquote{padding:18px;border-radius:12px;margin:12px 0}
+small{font-size:12px;font-weight:bold;letter-spacing:1px}
+@media print{nav,button:not(.line),.btn,input{display:none}.queue{max-height:none}section{break-inside:avoid}*{print-color-adjust:exact}}
