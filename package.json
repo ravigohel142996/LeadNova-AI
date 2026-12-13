@@ -1,0 +1,20 @@
+{
+  "name": "leadnova",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "esbuild src/main.jsx --bundle --minify --outfile=public/app.js && tailwindcss -i src/styles.css --content ./src/main.jsx -o public/style.css --minify"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.24.2",
+    "lucide-react": "^0.468.0",
+    "papaparse": "^5.7.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^3.4.19"
+  },
+  "private": true
+}
